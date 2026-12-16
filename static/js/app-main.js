@@ -110,6 +110,17 @@ document.querySelectorAll('.ov').forEach(o => o.addEventListener('click', e => {
   fecharModal(o.id);
 }));
 
+function persistirUltimoAno(novoAno) {
+  const numAno = Number(novoAno);
+  if (!Number.isInteger(numAno)) return;
+  fetch('/api/config', {
+    method: 'POST',
+    keepalive: true,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ultimo_ano: numAno })
+  }).catch(() => {});
+}
+
 async function mudarAno(event, novoAno) {
   if (event) {
     event.preventDefault();
@@ -119,6 +130,7 @@ async function mudarAno(event, novoAno) {
   if (numNovoAno === Number(ano)) return false; // Cláusula de guarda rigorosa
 
   ano = numNovoAno;
+  persistirUltimoAno(numNovoAno);
   if (typeof limparBuscaAoMudarAno === 'function') limparBuscaAoMudarAno();
   // Atualiza a URL na barra de endereços silenciosamente
   window.history.pushState({ ano: numNovoAno }, '', '?ano=' + numNovoAno);
@@ -408,6 +420,7 @@ window.addEventListener('popstate', async function(e) {
   const urlAno = parseInt(params.get('ano')) || Number(__boot.ano || new Date().getFullYear());
   if (urlAno !== ano) {
     ano = urlAno;
+    persistirUltimoAno(urlAno);
     await load(true);
   }
 });

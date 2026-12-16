@@ -1143,6 +1143,38 @@ def test_duplicar_ano_rendimentos_dezembro_para_janeiro(r):
             requests.delete(f"{BASE_URL}/api/conta/{conta_id}")
 
 
+@runner.test("Backend: Persistência do último ano selecionado em config (ultimo_ano)")
+def test_persistencia_ultimo_ano(r):
+    ano_lembrado = ANO_TESTE + 5
+    try:
+        # 1. Criar ano e salvar como último ano via /api/config
+        resp_ano = requests.post(f"{BASE_URL}/api/ano", json={"ano": ano_lembrado})
+        assert resp_ano.status_code == 200
+        resp_cfg = requests.post(f"{BASE_URL}/api/config", json={"ultimo_ano": ano_lembrado})
+        assert resp_cfg.status_code == 200
+
+        # 2. Acessar '/' sem ?ano= deve abrir no último ano salvo
+        html = requests.get(f"{BASE_URL}/").text
+        assert f"ano: {ano_lembrado}," in html, f"Esperava CF_BOOT com ano {ano_lembrado}"
+
+        # 3. Acessar '/?ano=ANO_TESTE' atualiza ultimo_ano e '/' seguinte abre em ANO_TESTE
+        requests.get(f"{BASE_URL}/?ano={ANO_TESTE}")
+        html_atualizado = requests.get(f"{BASE_URL}/").text
+        assert f"ano: {ANO_TESTE}," in html_atualizado, f"Esperava CF_BOOT com ano {ANO_TESTE}"
+
+        # 4. Se o ano salvo em ultimo_ano for removido, '/' faz fallback para o ano atual
+        requests.post(f"{BASE_URL}/api/config", json={"ultimo_ano": ano_lembrado})
+        requests.delete(f"{BASE_URL}/api/ano/{ano_lembrado}")
+        html_fallback = requests.get(f"{BASE_URL}/").text
+        ano_atual_relogio = datetime.now().year
+        assert f"ano: {ano_atual_relogio}," in html_fallback, (
+            f"Esperava fallback para {ano_atual_relogio} após remover {ano_lembrado}"
+        )
+        print("    ✓ Persistência de ultimo_ano e fallback após remoção validados")
+    finally:
+        requests.delete(f"{BASE_URL}/api/ano/{ano_lembrado}")
+        requests.post(f"{BASE_URL}/api/config", json={"ultimo_ano": ANO_TESTE})
+
 
 # ============================================================================
 # EXECUÇÃO

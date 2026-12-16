@@ -1,5 +1,3 @@
-from datetime import datetime
-
 from flask import Blueprint, render_template, request
 
 from version import get_version_full
@@ -14,9 +12,14 @@ def create_home_blueprint(client_factory=None):
 
     @bp.route("/")
     def index():
-        ano = request.args.get("ano", datetime.now().year, type=int)
-        # Garante que o ano fique registrado na tabela `anos` (best-effort)
-        use_cases.garantir_ano_existe(ano)
+        ano_param = request.args.get("ano", type=int)
+        if ano_param is not None:
+            ano = ano_param
+            use_cases.garantir_ano_existe(ano)
+            use_cases.salvar_ultimo_ano(ano)
+        else:
+            ano = use_cases.obter_ano_inicial()
+            use_cases.garantir_ano_existe(ano)
         anos = use_cases.listar_anos(ano)
         return render_template("index.html", ano=ano, anos=anos, 
                              meses=MESES_EXTENSO, meses_abrev=MESES, db_mode=get_db_mode(),

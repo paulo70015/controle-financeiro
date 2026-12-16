@@ -91,6 +91,33 @@ class TestTrocaAno:
         wait_for_load(page)
         wait_for_table(page)
 
+    def test_lembra_ultimo_ano_ao_reabrir_raiz(self, page: Page, server_url: str):
+        from test_browser.helpers import ANO_TESTE
+
+        ano_alvo = ANO_TESTE + 18
+        resp = page.request.post(f"{server_url}/api/ano", data={"ano": ano_alvo})
+        assert resp.ok
+        try:
+            page.reload()
+            wait_for_table(page)
+
+            # Troca para ano_alvo clicando na aba (dispara mudarAno -> POST /api/config)
+            with page.expect_response(
+                lambda r: "/api/config" in r.url and r.request.method == "POST"
+            ):
+                page.click(f"#anoTabs a:has-text('{ano_alvo}')")
+            wait_for_load(page)
+            wait_for_table(page)
+
+            # Reabre a raiz '/' sem ?ano= e verifica que abriu em ano_alvo
+            page.goto(f"{server_url}/")
+            wait_for_table(page)
+            expect(page.locator(f"#anoTabs a.ativo:has-text('{ano_alvo}')")).to_be_visible()
+        finally:
+            # Restaura para ANO_TESTE antes de remover ano_alvo
+            page.request.post(f"{server_url}/api/config", data={"ultimo_ano": ANO_TESTE})
+            page.request.delete(f"{server_url}/api/ano/{ano_alvo}")
+
 
 class TestAlternaVisao:
     def test_alterna_para_rendimentos(self, page: Page):
