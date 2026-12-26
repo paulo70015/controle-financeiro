@@ -500,6 +500,7 @@ async function confirmarCatInline() {
         break;
       }
     }
+    if (sel.onchange) sel.onchange();
     cancelarCatInline();
   } catch (error) {
     alert('Erro ao criar categoria: ' + error.message);

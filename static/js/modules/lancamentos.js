@@ -5,15 +5,13 @@ function popularSel() {
   const cats = dados.categorias || [];
   document.getElementById('dC').innerHTML = cats.map(c => {
     const isCartao = c.is_cartao ? 1 : 0;
-    const permiteMult = (c.is_cartao || c.permite_multiplos) ? 1 : 0;
-    return `<option value="${c.nome}" data-cartao="${isCartao}" data-multiplos="${permiteMult}">${c.nome}</option>`;
+    return `<option value="${c.nome}" data-cartao="${isCartao}">${c.nome}</option>`;
   }).join('');
   document.getElementById('dC').onchange = function() {
     const opt = this.options[this.selectedIndex];
     const isCartao = opt && opt.getAttribute('data-cartao') === '1';
-    const permiteMult = opt && opt.getAttribute('data-multiplos') === '1';
     const container = document.getElementById('dIgnorarContainer');
-    const mostrarIgnorar = !isCartao && permiteMult;
+    const mostrarIgnorar = !isCartao;
     if (container) container.style.display = mostrarIgnorar ? '' : 'none';
     const ignEl = document.getElementById('dIgnorar');
     if (ignEl && !mostrarIgnorar) ignEl.checked = false;
@@ -69,7 +67,7 @@ async function abrirDet(mes, cat, tit) {
 
   const ignContainer = document.getElementById('detIgnorarContainer');
   if (ignContainer) {
-    ignContainer.style.display = (cat === '__rec__' || locked || isCartao || !permiteMultiplos) ? 'none' : 'block';
+    ignContainer.style.display = (cat === '__rec__' || locked || isCartao) ? 'none' : 'block';
   }
   const ignEl = document.getElementById('detIgnorar');
   if (ignEl) ignEl.checked = false;

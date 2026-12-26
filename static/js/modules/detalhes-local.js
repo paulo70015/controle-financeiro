@@ -89,17 +89,16 @@ function aplicarLayoutModoDet(modoUnico, temRegistroUnico, locked) {
     if (btnDelUnico) btnDelUnico.style.display = (temRegistroUnico && !locked) ? 'inline-flex' : 'none';
     const btnCancelEdit = document.getElementById('detBtnCancelarEdicao');
     if (btnCancelEdit) btnCancelEdit.style.display = 'none';
-    if (ignContainer) ignContainer.style.display = 'none';
     toggleMesEdicaoDet(false);
   } else {
     if (detL) detL.style.display = '';
     if (b1) b1.style.display = locked ? 'none' : 'inline-block';
     if (b2) b2.style.display = locked ? 'none' : 'inline-block';
     if (btnDelUnico) btnDelUnico.style.display = 'none';
-    if (ignContainer) {
-      const mostrarIgnorar = detCtx.cat !== '__rec__' && !locked && !detCtx.isCartao;
-      ignContainer.style.display = mostrarIgnorar ? 'block' : 'none';
-    }
+  }
+  if (ignContainer) {
+    const mostrarIgnorar = detCtx.cat !== '__rec__' && !locked && !detCtx.isCartao;
+    ignContainer.style.display = mostrarIgnorar ? 'block' : 'none';
   }
 }
 
@@ -188,9 +187,7 @@ async function executarLancamentoDet() {
     }
   } else {
     const ignEl = document.getElementById('detIgnorar');
-    const ign = detCtx.modoUnicoAtivo
-      ? Boolean(editandoId && detOriginalData && detOriginalData.ignorar_total)
-      : (ignEl ? ignEl.checked : false);
+    const ign = ignEl ? ignEl.checked : false;
     const isEdit = editandoId && editandoTipo === 'despesa';
     const mesFinal = detCtx.modoUnicoAtivo ? detCtx.mes : mesDestino;
     const url = isEdit ? '/api/despesa/' + editandoId : '/api/despesa';

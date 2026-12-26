@@ -46,19 +46,30 @@ class TestCriarDespesa:
             "Categoria Alimentacao nao encontrada"
 
     def test_criar_despesa_cartao(self, page: Page):
-        dados = get_table_data(page)
-        if not any("OutrosTest" in (row[0] or "") for row in dados):
-            criar_categoria(page, "OutrosTest", permite_multiplos=True)
         page.click('button:has-text("+ Despesa")')
         page.wait_for_selector("#ovD.show")
-        select_option(page, "#dC", "OutrosTest")
+        select_option(page, "#dC", "Alimentacao")
         select_option(page, "#dM", "2")
         fill_input(page, "#dV", "200,00")
         fill_input(page, "#dN", "Cartao credito")
+        expect(page.locator("#dIgnorarContainer")).to_be_visible()
         page.check("#dIgnorar")
         page.click("#ovD button:has-text('Salvar')")
         wait_for_load(page)
         modal_should_be_hidden(page, "ovD")
+
+        # Reabre a célula no modo valor único e verifica flag persistida e total zerado
+        dados = get_table_data(page)
+        linha_idx = _encontrar_indice(dados, "Alimentacao")
+        assert linha_idx is not None
+        page.click(f"#tw table tbody tr:nth-child({linha_idx + 1}) td:nth-child(3)")
+        page.wait_for_selector("#ovDet.show", timeout=3000)
+        expect(page.locator("#detIgnorarContainer")).to_be_visible()
+        expect(page.locator("#detIgnorar")).to_be_checked()
+        expect(page.locator("#detTotal")).to_contain_text("0,00")
+        page.click('#ovDet button:has-text("Fechar")')
+        wait_for_load(page)
+        modal_should_be_hidden(page, "ovDet")
 
     def test_validacao_campos_obrigatorios(self, page: Page):
         page.click('button:has-text("+ Despesa")')
@@ -107,12 +118,24 @@ class TestEditarDespesa:
         expect(btn_close).to_have_text("Alterar e fechar")
         expect(page.locator("#detMesContainer")).to_be_hidden()
         expect(page.locator("#detBtnCancelarEdicao")).to_be_hidden()
-        expect(page.locator("#detIgnorarContainer")).to_be_hidden()
+        expect(page.locator("#detIgnorarContainer")).to_be_visible()
+        expect(page.locator("#detIgnorar")).not_to_be_checked()
         expect(page.locator("#aV")).to_have_value("100,00")
         expect(page.locator("#aN")).to_have_value("Antes edicao")
 
         fill_input(page, "#aV", "250,00")
+        page.check("#detIgnorar")
         btn_close.click()
+        wait_for_load(page)
+        modal_should_be_hidden(page, "ovDet")
+
+        # Confirma que a alternância de ignorar_total foi salva no modo valor único
+        page.click(f"#tw table tbody tr:nth-child({linha_idx + 1}) td:nth-child(5)")
+        page.wait_for_selector("#ovDet.show", timeout=3000)
+        expect(page.locator("#detIgnorar")).to_be_checked()
+        expect(page.locator("#detTotal")).to_contain_text("0,00")
+        page.uncheck("#detIgnorar")
+        page.locator('#ovDet button[onclick="addLancEFechar()"]').click()
         wait_for_load(page)
         modal_should_be_hidden(page, "ovDet")
 
