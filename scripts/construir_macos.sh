@@ -165,12 +165,20 @@ if [ -n "$INCLUIR_ENV" ]; then
     ADD_DATA_ENV=(--add-data "$INCLUIR_ENV:." --add-data ".env_embutido:.")
 fi
 
+ICONE_FLAG=()
+if [ -f "static/icons/app.icns" ]; then
+    ICONE_FLAG=(--icon "static/icons/app.icns")
+elif [ -f "static/icons/app.ico" ]; then
+    ICONE_FLAG=(--icon "static/icons/app.ico")
+fi
+
 RC_BUILD=0
 # ${ADD_DATA_ENV[@]+...} protege a expansao de array vazio no bash 3.2 (bash -u).
 "$PYTHON_CMD" -m PyInstaller \
     --windowed \
     --noconfirm \
     --name "$APP_NAME" \
+    ${ICONE_FLAG[@]+"${ICONE_FLAG[@]}"} \
     --add-data "index.html:." \
     --add-data "partials:partials" \
     --add-data "static:static" \
@@ -182,6 +190,7 @@ RC_BUILD=0
     --hidden-import PIL.Image \
     --hidden-import PIL.ImageDraw \
     --hidden-import PIL.ImageFont \
+    --hidden-import PIL.IcoImagePlugin \
     --hidden-import postgrest \
     --hidden-import dotenv \
     --hidden-import supabase \
@@ -214,11 +223,17 @@ definir_plist_booleano() {
 # A magia do macOS: Oculta o app do Dock e o transforma num background/tray app perfeito
 definir_plist_booleano LSUIElement
 definir_plist_booleano NSHighResolutionCapable
+
+# Re-assina ad-hoc apos editar Info.plist (preserva assinatura valida em Apple Silicon)
+if command -v codesign >/dev/null 2>&1; then
+    codesign --force --deep --sign - "dist/$APP_NAME.app" >/dev/null
+fi
+touch "dist/$APP_NAME.app"
 echo "[OK] Info.plist ajustado com sucesso."
 
 echo ""
 echo "[LIMPEZA] Removendo arquivos temporarios..."
-rm -rf build/ ControleFinanceiro.spec controlefinanceiro.log dist/controlefinanceiro.log
+rm -rf build/ "dist/$APP_NAME" ControleFinanceiro.spec controlefinanceiro.log dist/controlefinanceiro.log
 echo "[OK] Apenas o .app em dist/ foi mantido."
 
 echo ""

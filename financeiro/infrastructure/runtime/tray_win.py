@@ -47,12 +47,14 @@ def run_win_tray(on_exit_sync, app_url="http://localhost:8080"):
         _fields_ = [("cbSize", wt.DWORD), ("hWnd", wt.HWND), ("uID", wt.UINT), ("uFlags", wt.UINT), ("uCallbackMessage", wt.UINT), ("hIcon", wt.HICON), ("szTip", ctypes.c_wchar * 128), ("dwState", wt.DWORD), ("dwStateMask", wt.DWORD), ("szInfo", ctypes.c_wchar * 256), ("uVersion", wt.UINT), ("szInfoTitle", ctypes.c_wchar * 64), ("dwInfoFlags", wt.DWORD), ("guidItem", ctypes.c_byte * 16), ("hBalloonIcon", wt.HICON)]
 
     def _make_hicon():
+        from financeiro.infrastructure.runtime.tray import (
+            create_fallback_tray_image,
+            get_tray_icon_path,
+        )
+
         # 1. Carrega o mesmo ícone azul com '$' embutido no app/executável (DRY)
         try:
-            base_dir = sys._MEIPASS if getattr(sys, "frozen", False) else os.path.abspath(
-                os.path.join(os.path.dirname(__file__), "..", "..", "..")
-            )
-            ico_path = os.path.join(base_dir, "static", "icons", "app.ico")
+            ico_path = get_tray_icon_path()
             if os.path.exists(ico_path):
                 IMAGE_ICON = 1
                 LR_LOADFROMFILE = 0x0010
@@ -73,12 +75,8 @@ def run_win_tray(on_exit_sync, app_url="http://localhost:8080"):
                 return hicon
         # 3. Fallback via Pillow (círculo azul com '$')
         try:
-            from PIL import Image, ImageDraw
             import io as _io
-            img = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-            draw = ImageDraw.Draw(img)
-            draw.ellipse([1, 1, 30, 30], fill=(29, 111, 221, 255))
-            draw.text((12, 9), "$", fill=(255, 255, 255, 255))
+            img = create_fallback_tray_image(32)
             buf = _io.BytesIO()
             img.save(buf, format="ICO", sizes=[(32, 32)])
             data = buf.getvalue()
